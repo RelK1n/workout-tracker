@@ -1,0 +1,375 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>План тренировок — трекер</title>
+    <style>
+        :root {
+            --bg: #0f1724;
+            --card: #0b1220;
+            --accent: #38bdf8;
+            --muted: #94a3b8;
+            --glass: rgba(255,255,255,0.03);
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            margin: 0;
+            padding: 24px;
+            background: linear-gradient(180deg,#071025 0%, #091428 60%);
+            color: #e6eef6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px
+        }
+
+        h1 {
+            font-size: 20px;
+            margin: 0
+        }
+
+        p.sub {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        .card {
+            background: var(--card);
+            padding: 14px;
+            border-radius: 12px;
+            box-shadow: 0 6px 24px rgba(2,6,23,0.6)
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px
+        }
+
+        thead th {
+            background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+            padding: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            text-align: left;
+            color: var(--muted)
+        }
+
+        tbody td {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            vertical-align: middle
+        }
+
+        tbody tr:hover td {
+            background: var(--glass)
+        }
+
+        .exercise {
+            font-weight: 600
+        }
+
+        .inputs input[type="number"] {
+            width: 72px;
+            padding: 6px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.06);
+            background: transparent;
+            color: inherit
+        }
+
+        .sets label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-right: 6px
+        }
+
+        .btns {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap
+        }
+
+        button {
+            background: var(--accent);
+            color: #042125;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600
+        }
+
+            button.ghost {
+                background: transparent;
+                border: 1px solid rgba(255,255,255,0.06);
+                color: var(--muted)
+            }
+
+        .muted {
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        .top-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center
+        }
+
+        .date-input {
+            padding: 6px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.06);
+            background: transparent;
+            color: inherit
+        }
+
+        @media(max-width:900px) {
+            .inputs input[type="number"] {
+                width: 56px
+            }
+
+            thead th:nth-child(1), tbody td:nth-child(1) {
+                width: 180px
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Трекер — фулбади (на массу)</h1>
+                <p class="sub">Отмечай сделанные подходы, записывай вес и повторы. Данные сохраняются в браузере.</p>
+            </div>
+            <div class="top-controls">
+                <input id="sessionDate" class="date-input" type="date" />
+                <button id="saveBtn">Сохранить</button>
+                <button id="loadBtn" class="ghost">Загрузить</button>
+            </div>
+        </header>
+
+        <div class="card">
+            <table id="planTable" aria-label="План тренировок">
+                <thead>
+                    <tr>
+                        <th>Упражнение</th>
+                        <th>Подход 1</th>
+                        <th>Подход 2</th>
+                        <th>Подход 3</th>
+                        <th>Подход 4</th>
+                        <th>Вес (кг)</th>
+                        <th>Повторы</th>
+                        <th>Комм.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Ряды будут сгенерированы скриптом -->
+                </tbody>
+            </table>
+
+            <div class="btns">
+                <button id="exportCsv">Экспорт CSV</button>
+                <button id="clearSession" class="ghost">Очистить сессию</button>
+                <button id="resetAll" class="ghost">Сбросить всё</button>
+                <div style="flex:1"></div>
+                <span class="muted">Данные хранятся локально в браузере (localStorage).</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // Список упражнений (взято из плана)
+    const exercises = [
+      "Приседания со штангой / в Смите",
+      "Жим штанги лёжа / гантелей",
+      "Тяга штанги в наклоне / горизонтальная тяга",
+      "Жим штанги стоя / гантелей",
+      "Подтягивания / тяга верхнего блока",
+      "Разгибания ног в тренажёре",
+      "Сгибания ног лёжа в тренажёре",
+      "Подъём штанги на бицепс / гантелей",
+      "Французский жим / разгибания в блоке",
+      "Планка",
+      "Скручивания"
+    ];
+
+    const tbody = document.querySelector("#planTable tbody");
+    const sessionDateInput = document.getElementById("sessionDate");
+    const STORAGE_KEY = "workout_plan_sessions_v1";
+
+    // создаём по одному ряду на упражнение
+    function buildTable() {
+      tbody.innerHTML = "";
+      exercises.forEach((ex, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="exercise">${ex}</td>
+          <td class="sets"><label><input type="checkbox" data-row="${i}" data-set="1"></label></td>
+          <td class="sets"><label><input type="checkbox" data-row="${i}" data-set="2"></label></td>
+          <td class="sets"><label><input type="checkbox" data-row="${i}" data-set="3"></label></td>
+          <td class="sets"><label><input type="checkbox" data-row="${i}" data-set="4"></label></td>
+          <td class="inputs"><input type="number" min="0" step="0.5" data-row="${i}" data-field="weight" placeholder="кг"></td>
+          <td class="inputs"><input type="number" min="0" step="1" data-row="${i}" data-field="reps" placeholder="повт."></td>
+          <td><input type="text" data-row="${i}" data-field="comment" placeholder="заметка" style="width:100%;padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit"></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Чтение/запись сессий в localStorage (ключ: дата в формате YYYY-MM-DD)
+    function saveSession(dateKey) {
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      const session = {};
+      rows.forEach((tr, i) => {
+        const weight = tr.querySelector('input[data-field="weight"]').value || "";
+        const reps = tr.querySelector('input[data-field="reps"]').value || "";
+        const comment = tr.querySelector('input[data-field="comment"]').value || "";
+        const sets = Array.from(tr.querySelectorAll('input[type="checkbox"]')).map(cb => cb.checked ? 1 : 0);
+        session[i] = { weight, reps, comment, sets };
+      });
+      const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      all[dateKey] = session;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+      alert("Сохранено для даты: " + dateKey);
+    }
+
+    function loadSession(dateKey) {
+      const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      const session = all[dateKey];
+      if (!session) {
+        alert("Нет данных для этой даты.");
+        return;
+      }
+      Object.entries(session).forEach(([i, data]) => {
+        const tr = tbody.querySelectorAll("tr")[i];
+        if (!tr) return;
+        tr.querySelector('input[data-field="weight"]').value = data.weight;
+        tr.querySelector('input[data-field="reps"]').value = data.reps;
+        tr.querySelector('input[data-field="comment"]').value = data.comment;
+        const cbs = tr.querySelectorAll('input[type="checkbox"]');
+        cbs.forEach((cb, idx) => cb.checked = !!data.sets[idx]);
+      });
+    }
+
+    function clearSession(dateKey) {
+      if (!confirm("Очистить данные сессии для выбранной даты?")) return;
+      const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      delete all[dateKey];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+      // очистим таблицу визуально
+      tbody.querySelectorAll("tr").forEach(tr => {
+        tr.querySelectorAll('input').forEach(inp => {
+          if (inp.type === "checkbox") inp.checked = false;
+          else inp.value = "";
+        });
+      });
+      alert("Данные удалены.");
+    }
+
+    function resetAll() {
+      if (!confirm("Сбросить все данные (удалить все сохранённые сессии)?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      tbody.querySelectorAll("tr").forEach(tr => {
+        tr.querySelectorAll('input').forEach(inp => {
+          if (inp.type === "checkbox") inp.checked = false;
+          else inp.value = "";
+        });
+      });
+      alert("Все данные удалены.");
+    }
+
+    // Экспорт CSV текущей таблицы (включая дату)
+    function exportCsv(dateKey) {
+      const rows = [["Дата", dateKey], []];
+      const header = ["Упражнение","Подход1","Подход2","Подход3","Подход4","Вес","Повторы","Коммент"];
+      rows.push(header);
+      tbody.querySelectorAll("tr").forEach((tr,i) => {
+        const exercise = exercises[i];
+        const sets = Array.from(tr.querySelectorAll('input[type="checkbox"]')).map(cb => cb.checked ? "1" : "0");
+        const weight = tr.querySelector('input[data-field="weight"]').value || "";
+        const reps = tr.querySelector('input[data-field="reps"]').value || "";
+        const comment = tr.querySelector('input[data-field="comment"]').value || "";
+        rows.push([exercise, ...sets, weight, reps, comment]);
+      });
+      const csvContent = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(",")).join("\n");
+      const blob = new Blob([csvContent], {type: "text/csv;charset=utf-8;"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `workout_${dateKey || "session"}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // Инициализация
+    buildTable();
+    // по умолчанию — сегодняшняя дата
+    const today = new Date().toISOString().slice(0,10);
+    sessionDateInput.value = today;
+
+    // кнопки
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      const d = sessionDateInput.value;
+      if (!d) { alert("Выберите дату."); return; }
+      saveSession(d);
+    });
+
+    document.getElementById("loadBtn").addEventListener("click", () => {
+      const d = sessionDateInput.value;
+      if (!d) { alert("Выберите дату."); return; }
+      loadSession(d);
+    });
+
+    document.getElementById("clearSession").addEventListener("click", () => {
+      const d = sessionDateInput.value;
+      if (!d) { alert("Выберите дату."); return; }
+      clearSession(d);
+    });
+
+    document.getElementById("resetAll").addEventListener("click", resetAll);
+
+    document.getElementById("exportCsv").addEventListener("click", () => {
+      const d = sessionDateInput.value || today;
+      exportCsv(d);
+    });
+
+    // Подсказка: при закрытии страницы можно спросить о сохранении (по желанию)
+    window.addEventListener("beforeunload", (e) => {
+      // не мешаем пользователю, оставляем пустым
+    });
+
+    // Авто-загрузка если есть сессия на сегодня
+    (function autoLoadToday(){
+      const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      if(all[today]){
+        // не навязываемся — предложим загрузить
+        if(confirm("Для сегодняшней даты есть сохранённая сессия. Загрузить её?")){
+          sessionDateInput.value = today;
+          loadSession(today);
+        }
+      }
+    })();
+    </script>
+</body>
+</html>
